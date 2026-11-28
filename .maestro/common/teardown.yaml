@@ -1,0 +1,9 @@
+# Shared teardown — return to a neutral dashboard state.
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element:
+      id: dashboard-title
+    direction: UP
+- assertVisible:
+    id: sensor-dashboard
