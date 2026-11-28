@@ -1,98 +1,166 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
+import { SensorCard } from '@/components/sensor-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { useAccelerometer } from '@/hooks/use-accelerometer';
+import { useBarometer } from '@/hooks/use-barometer';
+import { useDeviceMotion } from '@/hooks/use-device-motion';
+import { useGravity } from '@/hooks/use-gravity';
+import { useGyroscope } from '@/hooks/use-gyroscope';
+import { useLinearAcceleration } from '@/hooks/use-linear-acceleration';
+import { useMagnetometer } from '@/hooks/use-magnetometer';
+import { useRotation } from '@/hooks/use-rotation';
+import { useSensorSettings } from '@/hooks/use-sensor-settings';
 
-export default function HomeScreen() {
+function formatXYZ(data: { x: number; y: number; z: number } | null): string[] {
+  if (!data) {
+    return [];
+  }
+  return [
+    `x: ${data.x.toFixed(3)}`,
+    `y: ${data.y.toFixed(3)}`,
+    `z: ${data.z.toFixed(3)}`,
+  ];
+}
+
+function formatABC(data: { alpha: number; beta: number; gamma: number } | null): string[] {
+  if (!data) {
+    return [];
+  }
+  return [
+    `α: ${data.alpha.toFixed(3)}`,
+    `β: ${data.beta.toFixed(3)}`,
+    `γ: ${data.gamma.toFixed(3)}`,
+  ];
+}
+
+export default function SensorDashboardScreen() {
+  const { settings, updateIntervalMs } = useSensorSettings();
+  const sensorOptions = { updateIntervalMs };
+
+  const accelerometer = useAccelerometer(sensorOptions);
+  const gyroscope = useGyroscope(sensorOptions);
+  const magnetometer = useMagnetometer(sensorOptions);
+  const barometer = useBarometer(sensorOptions);
+  const deviceMotion = useDeviceMotion(sensorOptions);
+  const gravity = useGravity(sensorOptions);
+  const linearAcceleration = useLinearAcceleration(sensorOptions);
+  const rotation = useRotation(sensorOptions);
+
+  const sensors = [
+    {
+      name: 'Accelerometer',
+      hook: accelerometer,
+      values: formatXYZ(accelerometer.data),
+    },
+    {
+      name: 'Gyroscope',
+      hook: gyroscope,
+      values: formatXYZ(gyroscope.data),
+    },
+    {
+      name: 'Magnetometer',
+      hook: magnetometer,
+      values: formatXYZ(magnetometer.data),
+    },
+    {
+      name: 'Barometer',
+      hook: barometer,
+      values: barometer.data
+        ? [
+            `pressure: ${barometer.data.pressure.toFixed(2)} hPa`,
+            barometer.data.relativeAltitude != null
+              ? `altitude: ${barometer.data.relativeAltitude.toFixed(2)} m`
+              : 'altitude: n/a',
+          ]
+        : [],
+    },
+    {
+      name: 'DeviceMotion',
+      hook: deviceMotion,
+      values: deviceMotion.data
+        ? [
+            ...formatXYZ(deviceMotion.data.accelerationIncludingGravity).map(
+              (line) => `a+g ${line}`
+            ),
+            `orientation: ${deviceMotion.data.orientation}`,
+          ]
+        : [],
+    },
+    {
+      name: 'Gravity',
+      hook: gravity,
+      values: formatXYZ(gravity.data),
+    },
+    {
+      name: 'LinearAcceleration',
+      hook: linearAcceleration,
+      values: formatXYZ(linearAcceleration.data),
+    },
+    {
+      name: 'Rotation',
+      hook: rotation,
+      values: formatABC(rotation.data),
+    },
+  ] as const;
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ThemedView style={styles.container} testID="sensor-dashboard">
+        <View style={styles.header}>
+          <ThemedText type="title" testID="dashboard-title">
+            Sensors
+          </ThemedText>
+          <ThemedText style={styles.subtitle}>
+            {settings.samplingRate} Hz · {settings.units}
+            {settings.showRaw ? ' · raw' : ''}
+          </ThemedText>
+        </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
+        <ScrollView contentContainerStyle={styles.list} testID="sensor-list">
+          {sensors.map(({ name, hook, values }) => (
+            <SensorCard
+              key={name}
+              name={name}
+              available={hook.available}
+              isActive={hook.isActive}
+              error={hook.error}
+              values={values}
+              showRaw={settings.showRaw}
+              rawJson={settings.showRaw && hook.data ? JSON.stringify(hook.data) : null}
+              onToggle={() => {
+                if (hook.isActive) {
+                  hook.stop();
+                } else {
+                  hook.start();
+                }
+              }}
+            />
+          ))}
+        </ScrollView>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  safe: {
+    flex: 1,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  container: {
+    flex: 1,
+    paddingHorizontal: 16,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  header: {
+    paddingVertical: 16,
+    gap: 4,
+  },
+  subtitle: {
+    opacity: 0.7,
+  },
+  list: {
+    paddingBottom: 24,
   },
 });

@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags:
+  - sensors
+  - accelerometer
+onFlowStart:
+  - runFlow: ../common/setup.yaml
+onFlowComplete:
+  - runFlow: ../common/teardown.yaml
+---
+- scrollUntilVisible:
+    element:
+      id: sensor-card-Accelerometer
+- assertVisible:
+    id: sensor-name-Accelerometer
+- assertVisible:
+    id: sensor-availability-Accelerometer
+- tapOn:
+    id: sensor-toggle-Accelerometer
+    optional: true
+- assertVisible:
+    id: sensor-values-Accelerometer

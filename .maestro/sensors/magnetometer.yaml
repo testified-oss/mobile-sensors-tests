@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags:
+  - sensors
+  - magnetometer
+onFlowStart:
+  - runFlow: ../common/setup.yaml
+onFlowComplete:
+  - runFlow: ../common/teardown.yaml
+---
+- scrollUntilVisible:
+    element:
+      id: sensor-card-Magnetometer
+- assertVisible:
+    id: sensor-name-Magnetometer
+- assertVisible:
+    id: sensor-availability-Magnetometer
+- tapOn:
+    id: sensor-toggle-Magnetometer
+    optional: true
+- assertVisible:
+    id: sensor-values-Magnetometer

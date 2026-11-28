@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags:
+  - sensors
+  - gyroscope
+onFlowStart:
+  - runFlow: ../common/setup.yaml
+onFlowComplete:
+  - runFlow: ../common/teardown.yaml
+---
+- scrollUntilVisible:
+    element:
+      id: sensor-card-Gyroscope
+- assertVisible:
+    id: sensor-name-Gyroscope
+- assertVisible:
+    id: sensor-availability-Gyroscope
+- tapOn:
+    id: sensor-toggle-Gyroscope
+    optional: true
+- assertVisible:
+    id: sensor-values-Gyroscope

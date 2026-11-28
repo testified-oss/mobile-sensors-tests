@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags:
+  - sensors
+  - gravity
+onFlowStart:
+  - runFlow: ../common/setup.yaml
+onFlowComplete:
+  - runFlow: ../common/teardown.yaml
+---
+- scrollUntilVisible:
+    element:
+      id: sensor-card-Gravity
+- assertVisible:
+    id: sensor-name-Gravity
+- assertVisible:
+    id: sensor-availability-Gravity
+- tapOn:
+    id: sensor-toggle-Gravity
+    optional: true
+- assertVisible:
+    id: sensor-values-Gravity
